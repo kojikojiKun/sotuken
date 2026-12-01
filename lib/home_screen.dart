@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:my_app/Pages/home_page.dart';
-import 'package:my_app/Pages/itemList_page.dart';
-import 'package:my_app/Pages/settings_page.dart';
+import 'package:my_app/pages/home_page.dart';
+import 'package:my_app/pages/itemList_page.dart';
+import 'package:my_app/pages/settings_page.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
