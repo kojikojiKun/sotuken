@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-
-import 'Pages/home_page.dart';
-import 'Pages/list_page.dart';
-import 'Pages/settings_page.dart';
+import 'package:my_app/Pages/home_page.dart';
+import 'package:my_app/Pages/itemList_page.dart';
+import 'package:my_app/Pages/settings_page.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -15,7 +14,11 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
   // 各タブの画面
-  final List<Widget> _pages = const [HomePage(), ListPage(), SettingsPage()];
+  final List<Widget> _pages = const [
+    HomePage(),
+    ItemListPage(),
+    SettingsPage(),
+  ];
 
   @override
   Widget build(BuildContext context) {
