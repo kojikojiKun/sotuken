@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'UI/home_screen.dart';
+import 'home_screen.dart';
 
 void main() {
   runApp(const MyApp());
