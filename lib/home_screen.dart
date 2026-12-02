@@ -13,18 +13,28 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  // 各タブの画面
-  final List<Widget> _pages = const [
-    HomePage(),
-    ItemListPage(),
-    SettingsPage(),
-  ];
+  //管理する持ち物リスト.
+  final List<Map<String, dynamic>> items = [];
 
   @override
   Widget build(BuildContext context) {
+    // 各タブの画面
+    final List<Widget> pages = [
+      HomePage(),
+      ItemListPage(
+        items: items,
+        onChanged: () {
+          setState(() {
+            // リストが変更されたときの処理
+          });
+        },
+      ),
+      const SettingsPage(),
+    ];
+
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _selectedIndex, children: _pages),
+        child: IndexedStack(index: _selectedIndex, children: pages),
       ),
 
       // 下部のタブメニュー
