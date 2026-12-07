@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:my_app/pages/home_page.dart';
 import 'package:my_app/pages/itemList_page.dart';
@@ -11,35 +12,56 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
 
-  // 各タブの画面
-  final List<Widget> _pages = const [
-    HomePage(),
-    ItemListPage(),
-    SettingsPage(),
-  ];
+  // 共通の持ち物リスト
+  List<Map<String, dynamic>> items = [];
+
+  int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
+
+    // 各タブの画面
+    final List<Widget> pages = [
+      HomePage(),
+
+      ItemListPage(
+        items: items,
+        onChanged: () {
+          setState(() {});
+        },
+      ),
+
+      SettingsPage(),
+    ];
+
     return Scaffold(
       body: SafeArea(
-        child: IndexedStack(index: _selectedIndex, children: _pages),
+        child: IndexedStack(
+          index: _selectedIndex,
+          children: pages,
+        ),
       ),
 
       // 下部のタブメニュー
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
+
         onTap: (index) {
           setState(() {
             _selectedIndex = index;
           });
         },
+
         selectedItemColor: const Color(0xFF66846C),
         unselectedItemColor: Colors.grey,
         backgroundColor: Colors.white,
+
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'ホーム'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_rounded),
+            label: 'ホーム',
+          ),
           BottomNavigationBarItem(
             icon: Icon(Icons.checklist_rounded),
             label: 'リスト',
