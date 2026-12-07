@@ -1,5 +1,6 @@
 
 import 'package:flutter/material.dart';
+import 'package:my_app/notification_service.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -18,6 +19,41 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // アラーム音量（初期値50%）
   double alarmVolume = 50;
+
+  // 通知設定の変更
+  Future<void> changeNotification(bool value) async {
+
+    if (value) {
+      // 通知許可をリクエスト
+      final granted =
+          await NotificationService.requestPermission();
+
+      if (!mounted) return;
+
+      if (!granted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('通知が許可されていません'),
+          ),
+        );
+        return;
+      }
+
+      setState(() {
+        notificationEnabled = true;
+      });
+
+    } else {
+      // 通知を停止
+      await NotificationService.cancelNotifications();
+
+      if (!mounted) return;
+
+      setState(() {
+        notificationEnabled = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,12 +83,8 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: const Text('通知のON/OFF'),
             secondary: const Icon(Icons.notifications),
             value: notificationEnabled,
-            activeColor: const Color(0xFF66846C),
-            onChanged: (value) {
-              setState(() {
-                notificationEnabled = value;
-              });
-            },
+            activeThumbColor: const Color(0xFF66846C),
+            onChanged: changeNotification,
           ),
 
           const Divider(),
@@ -63,7 +95,7 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: const Text('アラーム音量調整のON/OFF'),
             secondary: const Icon(Icons.volume_up),
             value: volumeEnabled,
-            activeColor: const Color(0xFF66846C),
+            activeThumbColor: const Color(0xFF66846C),
             onChanged: (value) {
               setState(() {
                 volumeEnabled = value;
@@ -121,6 +153,23 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
 
               ],
+            ),
+          ),
+
+          const SizedBox(height: 30),
+
+          // 通知テストボタン
+          ElevatedButton.icon(
+            onPressed: notificationEnabled
+                ? () async {
+                    await NotificationService.showNotification();
+                  }
+                : null,
+            icon: const Icon(Icons.notifications_active),
+            label: const Text('通知テスト'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF66846C),
+              foregroundColor: Colors.white,
             ),
           ),
 
