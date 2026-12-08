@@ -1,12 +1,12 @@
 
 import 'package:flutter/material.dart';
+
 import 'package:my_app/pages/itemList_page_Functions/calendar_widget.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_dialog.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_list.dart';
 import 'package:my_app/pages/itemList_page_Functions/item_list.dart';
 
 class ItemListPage extends StatefulWidget {
-
   // ホーム画面と共有する共通の持ち物
   final List<Map<String, dynamic>> items;
 
@@ -24,10 +24,7 @@ class ItemListPage extends StatefulWidget {
 }
 
 class _ItemListPageState extends State<ItemListPage> {
-
-  // 入力欄
-  final TextEditingController controller =
-      TextEditingController();
+  final TextEditingController controller = TextEditingController();
 
   // 選択中の日付
   DateTime _selectedDay = DateTime.now();
@@ -58,7 +55,6 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 共通の持ち物を追加
   void addCommonItem() {
-
     String name = controller.text.trim();
 
     if (name.isEmpty) return;
@@ -67,6 +63,7 @@ class _ItemListPageState extends State<ItemListPage> {
       widget.items.add({
         'name': name,
         'checked': false,
+        'imagePath': '',
       });
     });
 
@@ -76,13 +73,11 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 日付ごとの持ち物を追加
   void addDateItem() {
-
     String name = controller.text.trim();
 
     if (name.isEmpty) return;
 
     setState(() {
-
       DateTime key = _dateKey(_selectedDay);
 
       dateItems.putIfAbsent(key, () => []);
@@ -90,6 +85,7 @@ class _ItemListPageState extends State<ItemListPage> {
       dateItems[key]!.add({
         'name': name,
         'checked': false,
+        'imagePath': '',
       });
     });
 
@@ -99,7 +95,6 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 共通の持ち物を削除
   void deleteCommonItem(int index) {
-
     setState(() {
       widget.items.removeAt(index);
     });
@@ -109,9 +104,7 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 日付ごとの持ち物を削除
   void deleteDateItem(int index) {
-
     setState(() {
-
       DateTime key = _dateKey(_selectedDay);
 
       dateItems[key]!.removeAt(index);
@@ -126,7 +119,6 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 予定を追加
   Future<void> addEvent() async {
-
     final event = await EventDialog.show(
       context: context,
     );
@@ -134,7 +126,6 @@ class _ItemListPageState extends State<ItemListPage> {
     if (!mounted || event == null) return;
 
     setState(() {
-
       DateTime key = _dateKey(_selectedDay);
 
       dateEvents.putIfAbsent(key, () => []);
@@ -150,7 +141,6 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 予定を編集
   Future<void> editEvent(int index) async {
-
     final oldEvent = selectedEvents[index];
 
     final event = await EventDialog.show(
@@ -161,7 +151,6 @@ class _ItemListPageState extends State<ItemListPage> {
     if (!mounted || event == null) return;
 
     setState(() {
-
       selectedEvents[index] = event;
 
       selectedEvents.sort((a, b) {
@@ -172,9 +161,7 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 予定を削除
   void deleteEvent(int index) {
-
     setState(() {
-
       DateTime key = _dateKey(_selectedDay);
 
       dateEvents[key]!.removeAt(index);
@@ -193,15 +180,12 @@ class _ItemListPageState extends State<ItemListPage> {
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-
       body: Padding(
         padding: const EdgeInsets.all(16),
 
         child: Column(
           children: [
-
             // タイトル
             const Icon(
               Icons.checklist,
@@ -220,13 +204,10 @@ class _ItemListPageState extends State<ItemListPage> {
 
             // カレンダー
             CalendarWidget(
-
               selectedDay: _selectedDay,
-
               focusedDay: _focusedDay,
 
               onDaySelected: (selectedDay, focusedDay) {
-
                 setState(() {
                   _selectedDay = selectedDay;
                   _focusedDay = focusedDay;
@@ -247,15 +228,10 @@ class _ItemListPageState extends State<ItemListPage> {
             // 予定追加ボタン
             SizedBox(
               width: double.infinity,
-
               child: OutlinedButton.icon(
-
                 onPressed: addEvent,
-
                 icon: const Icon(Icons.add),
-
                 label: const Text('この日に予定を追加'),
-
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF66846C),
                   side: const BorderSide(
@@ -270,9 +246,7 @@ class _ItemListPageState extends State<ItemListPage> {
             // 持ち物入力欄
             TextField(
               controller: controller,
-
               keyboardType: TextInputType.text,
-
               decoration: const InputDecoration(
                 hintText: '必要なものを入力してください',
                 border: OutlineInputBorder(),
@@ -288,7 +262,6 @@ class _ItemListPageState extends State<ItemListPage> {
             // 持ち物追加ボタン
             Row(
               children: [
-
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: addCommonItem,
@@ -323,7 +296,6 @@ class _ItemListPageState extends State<ItemListPage> {
             Expanded(
               child: ListView(
                 children: [
-
                   // この日の予定
                   const Text(
                     'この日の予定',
@@ -353,6 +325,10 @@ class _ItemListPageState extends State<ItemListPage> {
                   ItemList(
                     items: widget.items,
                     onDelete: deleteCommonItem,
+                    onChanged: () {
+                      setState(() {});
+                      widget.onChanged();
+                    },
                   ),
 
                   const SizedBox(height: 20),
@@ -362,7 +338,6 @@ class _ItemListPageState extends State<ItemListPage> {
                     '${_selectedDay.year}年'
                     '${_selectedDay.month}月'
                     '${_selectedDay.day}日の持ち物',
-
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -372,6 +347,10 @@ class _ItemListPageState extends State<ItemListPage> {
                   ItemList(
                     items: selectedItems,
                     onDelete: deleteDateItem,
+                    onChanged: () {
+                      setState(() {});
+                      widget.onChanged();
+                    },
                   ),
                 ],
               ),
