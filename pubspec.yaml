@@ -39,6 +39,8 @@ dependencies:
   lib: ^0.3.0
   intl: ^0.20.3
   flutter_local_notifications: 21.0.0
+  timezone: ^0.11.2
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:
