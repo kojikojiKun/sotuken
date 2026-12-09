@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 
 import 'package:my_app/pages/itemList_page_Functions/calendar_widget.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_dialog.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_list.dart';
 import 'package:my_app/pages/itemList_page_Functions/item_list.dart';
+import 'package:my_app/item_storage.dart';
 
 class ItemListPage extends StatefulWidget {
   // ホーム画面と共有する共通の持ち物
@@ -13,18 +13,17 @@ class ItemListPage extends StatefulWidget {
   // データ変更をホーム画面に知らせる
   final VoidCallback onChanged;
 
-  const ItemListPage({
-    super.key,
-    required this.items,
-    required this.onChanged,
-  });
+  const ItemListPage({super.key, required this.items, required this.onChanged});
 
   @override
   State<ItemListPage> createState() => _ItemListPageState();
 }
 
 class _ItemListPageState extends State<ItemListPage> {
+  // 入力欄
   final TextEditingController controller = TextEditingController();
+
+  bool isLoading = true;
 
   // 選択中の日付
   DateTime _selectedDay = DateTime.now();
@@ -55,6 +54,38 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 共通の持ち物を追加
   void addCommonItem() {
+  @override
+  void initState() {
+    super.initState();
+    loadItems();
+  }
+
+  // 保存データを読み込む
+  Future<void> loadItems() async {
+    final data = await ItemStorage.load();
+
+    if (!mounted) return;
+
+    setState(() {
+      widget.items
+        ..clear()
+        ..addAll(data.commonItems);
+
+      dateItems = data.dateItems;
+
+      isLoading = false;
+    });
+
+    widget.onChanged();
+  }
+
+  // 保存する
+  Future<void> saveItems() async {
+    await ItemStorage.save(commonItems: widget.items, dateItems: dateItems);
+  }
+
+  // 共通の持ち物を追加
+  Future<void> addCommonItem() async {
     String name = controller.text.trim();
 
     if (name.isEmpty) return;
@@ -69,10 +100,12 @@ class _ItemListPageState extends State<ItemListPage> {
 
     controller.clear();
     widget.onChanged();
+
+    await saveItems();
   }
 
   // 日付ごとの持ち物を追加
-  void addDateItem() {
+  Future<void> addDateItem() async {
     String name = controller.text.trim();
 
     if (name.isEmpty) return;
@@ -99,11 +132,10 @@ class _ItemListPageState extends State<ItemListPage> {
       widget.items.removeAt(index);
     });
 
-    widget.onChanged();
+    await saveItems();
   }
 
-  // 日付ごとの持ち物を削除
-  void deleteDateItem(int index) {
+  Future<void> deleteDateItem(int index) async {
     setState(() {
       DateTime key = _dateKey(_selectedDay);
 
@@ -115,6 +147,19 @@ class _ItemListPageState extends State<ItemListPage> {
     });
 
     widget.onChanged();
+
+    await saveItems();
+  }
+
+  // 共通の持ち物を削除
+  Future<void> deleteCommonItem(int index) async {
+    setState(() {
+      widget.items.removeAt(index);
+    });
+
+    widget.onChanged();
+
+    await saveItems();
   }
 
   // 予定を追加
@@ -143,10 +188,7 @@ class _ItemListPageState extends State<ItemListPage> {
   Future<void> editEvent(int index) async {
     final oldEvent = selectedEvents[index];
 
-    final event = await EventDialog.show(
-      context: context,
-      event: oldEvent,
-    );
+    final event = await EventDialog.show(context: context, event: oldEvent);
 
     if (!mounted || event == null) return;
 
@@ -180,6 +222,11 @@ class _ItemListPageState extends State<ItemListPage> {
 
   @override
   Widget build(BuildContext context) {
+    //ロード画面を表示する.
+    if (isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+
     return Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -187,18 +234,11 @@ class _ItemListPageState extends State<ItemListPage> {
         child: Column(
           children: [
             // タイトル
-            const Icon(
-              Icons.checklist,
-              size: 45,
-              color: Color(0xFF66846C),
-            ),
+            const Icon(Icons.checklist, size: 45, color: Color(0xFF66846C)),
 
             const SizedBox(height: 8),
 
-            const Text(
-              '持ち物リスト',
-              style: TextStyle(fontSize: 24),
-            ),
+            const Text('持ち物リスト', style: TextStyle(fontSize: 24)),
 
             const SizedBox(height: 12),
 
@@ -234,9 +274,7 @@ class _ItemListPageState extends State<ItemListPage> {
                 label: const Text('この日に予定を追加'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF66846C),
-                  side: const BorderSide(
-                    color: Color(0xFF66846C),
-                  ),
+                  side: const BorderSide(color: Color(0xFF66846C)),
                 ),
               ),
             ),
@@ -250,10 +288,7 @@ class _ItemListPageState extends State<ItemListPage> {
               decoration: const InputDecoration(
                 hintText: '必要なものを入力してください',
                 border: OutlineInputBorder(),
-                prefixIcon: Icon(
-                  Icons.edit,
-                  color: Color(0xFF66846C),
-                ),
+                prefixIcon: Icon(Icons.edit, color: Color(0xFF66846C)),
               ),
             ),
 
@@ -299,10 +334,7 @@ class _ItemListPageState extends State<ItemListPage> {
                   // この日の予定
                   const Text(
                     'この日の予定',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
 
                   EventList(
@@ -316,10 +348,7 @@ class _ItemListPageState extends State<ItemListPage> {
                   // 共通の持ち物
                   const Text(
                     '共通の持ち物',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
 
                   ItemList(
