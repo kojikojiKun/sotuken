@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'package:my_app/pages/itemList_page_Functions/calendar_widget.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_dialog.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_list.dart';
@@ -51,6 +52,8 @@ class _ItemListPageState extends State<ItemListPage> {
     return dateEvents[_dateKey(_selectedDay)] ?? [];
   }
 
+  // 共通の持ち物を追加
+  void addCommonItem() {
   @override
   void initState() {
     super.initState();
@@ -88,7 +91,11 @@ class _ItemListPageState extends State<ItemListPage> {
     if (name.isEmpty) return;
 
     setState(() {
-      widget.items.add({'name': name, 'checked': false});
+      widget.items.add({
+        'name': name,
+        'checked': false,
+        'imagePath': '',
+      });
     });
 
     controller.clear();
@@ -108,11 +115,22 @@ class _ItemListPageState extends State<ItemListPage> {
 
       dateItems.putIfAbsent(key, () => []);
 
-      dateItems[key]!.add({'name': name, 'checked': false});
+      dateItems[key]!.add({
+        'name': name,
+        'checked': false,
+        'imagePath': '',
+      });
     });
 
     controller.clear();
     widget.onChanged();
+  }
+
+  // 共通の持ち物を削除
+  void deleteCommonItem(int index) {
+    setState(() {
+      widget.items.removeAt(index);
+    });
 
     await saveItems();
   }
@@ -146,7 +164,9 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 予定を追加
   Future<void> addEvent() async {
-    final event = await EventDialog.show(context: context);
+    final event = await EventDialog.show(
+      context: context,
+    );
 
     if (!mounted || event == null) return;
 
@@ -225,7 +245,6 @@ class _ItemListPageState extends State<ItemListPage> {
             // カレンダー
             CalendarWidget(
               selectedDay: _selectedDay,
-
               focusedDay: _focusedDay,
 
               onDaySelected: (selectedDay, focusedDay) {
@@ -249,14 +268,10 @@ class _ItemListPageState extends State<ItemListPage> {
             // 予定追加ボタン
             SizedBox(
               width: double.infinity,
-
               child: OutlinedButton.icon(
                 onPressed: addEvent,
-
                 icon: const Icon(Icons.add),
-
                 label: const Text('この日に予定を追加'),
-
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF66846C),
                   side: const BorderSide(color: Color(0xFF66846C)),
@@ -269,9 +284,7 @@ class _ItemListPageState extends State<ItemListPage> {
             // 持ち物入力欄
             TextField(
               controller: controller,
-
               keyboardType: TextInputType.text,
-
               decoration: const InputDecoration(
                 hintText: '必要なものを入力してください',
                 border: OutlineInputBorder(),
@@ -338,7 +351,14 @@ class _ItemListPageState extends State<ItemListPage> {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
 
-                  ItemList(items: widget.items, onDelete: deleteCommonItem),
+                  ItemList(
+                    items: widget.items,
+                    onDelete: deleteCommonItem,
+                    onChanged: () {
+                      setState(() {});
+                      widget.onChanged();
+                    },
+                  ),
 
                   const SizedBox(height: 20),
 
@@ -347,14 +367,20 @@ class _ItemListPageState extends State<ItemListPage> {
                     '${_selectedDay.year}年'
                     '${_selectedDay.month}月'
                     '${_selectedDay.day}日の持ち物',
-
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
 
-                  ItemList(items: selectedItems, onDelete: deleteDateItem),
+                  ItemList(
+                    items: selectedItems,
+                    onDelete: deleteDateItem,
+                    onChanged: () {
+                      setState(() {});
+                      widget.onChanged();
+                    },
+                  ),
                 ],
               ),
             ),
