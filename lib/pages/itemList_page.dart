@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'package:my_app/pages/itemList_page_Functions/calendar_widget.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_dialog.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_list.dart';
@@ -52,14 +51,6 @@ class _ItemListPageState extends State<ItemListPage> {
     return dateEvents[_dateKey(_selectedDay)] ?? [];
   }
 
-  // 共通の持ち物を追加
-  void addCommonItem() {
-  @override
-  void initState() {
-    super.initState();
-    loadItems();
-  }
-
   // 保存データを読み込む
   Future<void> loadItems() async {
     final data = await ItemStorage.load();
@@ -79,6 +70,12 @@ class _ItemListPageState extends State<ItemListPage> {
     widget.onChanged();
   }
 
+  @override
+  void initState() {
+    super.initState();
+    loadItems();
+  }
+
   // 保存する
   Future<void> saveItems() async {
     await ItemStorage.save(commonItems: widget.items, dateItems: dateItems);
@@ -91,11 +88,7 @@ class _ItemListPageState extends State<ItemListPage> {
     if (name.isEmpty) return;
 
     setState(() {
-      widget.items.add({
-        'name': name,
-        'checked': false,
-        'imagePath': '',
-      });
+      widget.items.add({'name': name, 'checked': false, 'imagePath': ''});
     });
 
     controller.clear();
@@ -115,23 +108,11 @@ class _ItemListPageState extends State<ItemListPage> {
 
       dateItems.putIfAbsent(key, () => []);
 
-      dateItems[key]!.add({
-        'name': name,
-        'checked': false,
-        'imagePath': '',
-      });
+      dateItems[key]!.add({'name': name, 'checked': false, 'imagePath': ''});
     });
 
     controller.clear();
     widget.onChanged();
-  }
-
-  // 共通の持ち物を削除
-  void deleteCommonItem(int index) {
-    setState(() {
-      widget.items.removeAt(index);
-    });
-
     await saveItems();
   }
 
@@ -164,9 +145,7 @@ class _ItemListPageState extends State<ItemListPage> {
 
   // 予定を追加
   Future<void> addEvent() async {
-    final event = await EventDialog.show(
-      context: context,
-    );
+    final event = await EventDialog.show(context: context);
 
     if (!mounted || event == null) return;
 
@@ -182,6 +161,8 @@ class _ItemListPageState extends State<ItemListPage> {
         return a['time'].compareTo(b['time']);
       });
     });
+    await saveItems();
+    widget.onChanged();
   }
 
   // 予定を編集
@@ -199,10 +180,12 @@ class _ItemListPageState extends State<ItemListPage> {
         return a['time'].compareTo(b['time']);
       });
     });
+    await saveItems();
+    widget.onChanged();
   }
 
   // 予定を削除
-  void deleteEvent(int index) {
+  Future<void> deleteEvent(int index) async {
     setState(() {
       DateTime key = _dateKey(_selectedDay);
 
@@ -212,6 +195,8 @@ class _ItemListPageState extends State<ItemListPage> {
         dateEvents.remove(key);
       }
     });
+    await saveItems();
+    widget.onChanged();
   }
 
   @override
@@ -354,9 +339,10 @@ class _ItemListPageState extends State<ItemListPage> {
                   ItemList(
                     items: widget.items,
                     onDelete: deleteCommonItem,
-                    onChanged: () {
+                    onChanged: () async {
                       setState(() {});
                       widget.onChanged();
+                      await saveItems();
                     },
                   ),
 
@@ -376,9 +362,10 @@ class _ItemListPageState extends State<ItemListPage> {
                   ItemList(
                     items: selectedItems,
                     onDelete: deleteDateItem,
-                    onChanged: () {
+                    onChanged: () async {
                       setState(() {});
                       widget.onChanged();
+                      await saveItems();
                     },
                   ),
                 ],
