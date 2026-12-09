@@ -1,30 +1,28 @@
-
 import 'package:flutter/material.dart';
-import 'package:table_calendar/table_calendar.dart';
+import 'package:my_app/pages/itemList_page_Functions/calendar_widget.dart';
+import 'package:my_app/pages/itemList_page_Functions/event_dialog.dart';
+import 'package:my_app/pages/itemList_page_Functions/event_list.dart';
+import 'package:my_app/pages/itemList_page_Functions/item_list.dart';
+import 'package:my_app/item_storage.dart';
 
 class ItemListPage extends StatefulWidget {
-
   // ホーム画面と共有する共通の持ち物
   final List<Map<String, dynamic>> items;
 
   // データ変更をホーム画面に知らせる
   final VoidCallback onChanged;
 
-  const ItemListPage({
-    super.key,
-    required this.items,
-    required this.onChanged,
-  });
+  const ItemListPage({super.key, required this.items, required this.onChanged});
 
   @override
   State<ItemListPage> createState() => _ItemListPageState();
 }
 
 class _ItemListPageState extends State<ItemListPage> {
-
   // 入力欄
-  final TextEditingController controller =
-      TextEditingController();
+  final TextEditingController controller = TextEditingController();
+
+  bool isLoading = true;
 
   // 選択中の日付
   DateTime _selectedDay = DateTime.now();
@@ -35,37 +33,72 @@ class _ItemListPageState extends State<ItemListPage> {
   // 日付ごとの持ち物
   Map<DateTime, List<Map<String, dynamic>>> dateItems = {};
 
-  // 日付の時刻をリセットして管理する
+  // 日付ごとの予定
+  Map<DateTime, List<Map<String, dynamic>>> dateEvents = {};
+
+  // 日付の時刻をリセット
   DateTime _dateKey(DateTime date) {
     return DateTime(date.year, date.month, date.day);
   }
 
-  // 選択した日の持ち物を取得
+  // 選択した日の持ち物
   List<Map<String, dynamic>> get selectedItems {
     return dateItems[_dateKey(_selectedDay)] ?? [];
   }
 
-  // 共通の持ち物を追加
-  void addCommonItem() {
+  // 選択した日の予定
+  List<Map<String, dynamic>> get selectedEvents {
+    return dateEvents[_dateKey(_selectedDay)] ?? [];
+  }
 
+  @override
+  void initState() {
+    super.initState();
+    loadItems();
+  }
+
+  // 保存データを読み込む
+  Future<void> loadItems() async {
+    final data = await ItemStorage.load();
+
+    if (!mounted) return;
+
+    setState(() {
+      widget.items
+        ..clear()
+        ..addAll(data.commonItems);
+
+      dateItems = data.dateItems;
+
+      isLoading = false;
+    });
+
+    widget.onChanged();
+  }
+
+  // 保存する
+  Future<void> saveItems() async {
+    await ItemStorage.save(commonItems: widget.items, dateItems: dateItems);
+  }
+
+  // 共通の持ち物を追加
+  Future<void> addCommonItem() async {
     String name = controller.text.trim();
 
     if (name.isEmpty) return;
 
     setState(() {
-      widget.items.add({
-        'name': name,
-        'checked': false,
-      });
+      widget.items.add({'name': name, 'checked': false});
     });
 
     controller.clear();
     widget.onChanged();
+
+    await saveItems();
   }
 
   // 日付ごとの持ち物を追加
-  void addDateItem() {
-
+  Future<void> addDateItem() async {
     String name = controller.text.trim();
 
     if (name.isEmpty) return;
@@ -75,29 +108,16 @@ class _ItemListPageState extends State<ItemListPage> {
 
       dateItems.putIfAbsent(key, () => []);
 
-      dateItems[key]!.add({
-        'name': name,
-        'checked': false,
-      });
+      dateItems[key]!.add({'name': name, 'checked': false});
     });
 
     controller.clear();
     widget.onChanged();
+
+    await saveItems();
   }
 
-  // 共通の持ち物を削除
-  void deleteCommonItem(int index) {
-
-    setState(() {
-      widget.items.removeAt(index);
-    });
-
-    widget.onChanged();
-  }
-
-  // 日付ごとの持ち物を削除
-  void deleteDateItem(int index) {
-
+  Future<void> deleteDateItem(int index) async {
     setState(() {
       DateTime key = _dateKey(_selectedDay);
 
@@ -109,52 +129,69 @@ class _ItemListPageState extends State<ItemListPage> {
     });
 
     widget.onChanged();
+
+    await saveItems();
   }
 
-  // 持ち物リストを表示する
-  Widget buildItemList(
-    List<Map<String, dynamic>> items,
-    Function(int) onDelete,
-  ) {
+  // 共通の持ち物を削除
+  Future<void> deleteCommonItem(int index) async {
+    setState(() {
+      widget.items.removeAt(index);
+    });
 
-    if (items.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: Text(
-          'まだ登録されていません',
-          style: TextStyle(color: Colors.grey),
-        ),
-      );
-    }
+    widget.onChanged();
 
-    return Column(
-      children: List.generate(items.length, (index) {
+    await saveItems();
+  }
 
-        return Card(
-          child: ListTile(
+  // 予定を追加
+  Future<void> addEvent() async {
+    final event = await EventDialog.show(context: context);
 
-            leading: const Icon(
-              Icons.shopping_bag_outlined,
-              color: Color(0xFF66846C),
-            ),
+    if (!mounted || event == null) return;
 
-            title: Text(
-              items[index]['name'].toString(),
-            ),
+    setState(() {
+      DateTime key = _dateKey(_selectedDay);
 
-            trailing: IconButton(
-              icon: const Icon(
-                Icons.delete_outline,
-                color: Colors.grey,
-              ),
-              onPressed: () {
-                onDelete(index);
-              },
-            ),
-          ),
-        );
-      }),
-    );
+      dateEvents.putIfAbsent(key, () => []);
+
+      dateEvents[key]!.add(event);
+
+      // 時間順に並べる
+      dateEvents[key]!.sort((a, b) {
+        return a['time'].compareTo(b['time']);
+      });
+    });
+  }
+
+  // 予定を編集
+  Future<void> editEvent(int index) async {
+    final oldEvent = selectedEvents[index];
+
+    final event = await EventDialog.show(context: context, event: oldEvent);
+
+    if (!mounted || event == null) return;
+
+    setState(() {
+      selectedEvents[index] = event;
+
+      selectedEvents.sort((a, b) {
+        return a['time'].compareTo(b['time']);
+      });
+    });
+  }
+
+  // 予定を削除
+  void deleteEvent(int index) {
+    setState(() {
+      DateTime key = _dateKey(_selectedDay);
+
+      dateEvents[key]!.removeAt(index);
+
+      if (dateEvents[key]!.isEmpty) {
+        dateEvents.remove(key);
+      }
+    });
   }
 
   @override
@@ -165,122 +202,88 @@ class _ItemListPageState extends State<ItemListPage> {
 
   @override
   Widget build(BuildContext context) {
+    //ロード画面を表示する.
+    if (isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
 
     return Scaffold(
-
       body: Padding(
         padding: const EdgeInsets.all(16),
 
         child: Column(
           children: [
-
             // タイトル
-            const Icon(
-              Icons.checklist,
-              size: 45,
-              color: Color(0xFF66846C),
-            ),
+            const Icon(Icons.checklist, size: 45, color: Color(0xFF66846C)),
 
             const SizedBox(height: 8),
 
-            const Text(
-              '持ち物リスト',
-              style: TextStyle(fontSize: 24),
-            ),
+            const Text('持ち物リスト', style: TextStyle(fontSize: 24)),
 
             const SizedBox(height: 12),
 
             // カレンダー
-            TableCalendar<Map<String, dynamic>>(
-
-              firstDay: DateTime.utc(2020, 1, 1),
-
-              lastDay: DateTime.utc(2035, 12, 31),
+            CalendarWidget(
+              selectedDay: _selectedDay,
 
               focusedDay: _focusedDay,
 
-              locale: 'ja_JP',
-
-              calendarFormat: CalendarFormat.month,
-
-              rowHeight: 38,
-
-              daysOfWeekHeight: 25,
-
-              headerStyle: const HeaderStyle(
-                formatButtonVisible: false,
-                titleCentered: true,
-                leftChevronIcon: Icon(
-                  Icons.chevron_left,
-                  color: Color(0xFF66846C),
-                ),
-                rightChevronIcon: Icon(
-                  Icons.chevron_right,
-                  color: Color(0xFF66846C),
-                ),
-              ),
-
-              selectedDayPredicate: (day) {
-                return isSameDay(_selectedDay, day);
-              },
-
-              // 日付をタップしたとき
               onDaySelected: (selectedDay, focusedDay) {
-
                 setState(() {
                   _selectedDay = selectedDay;
                   _focusedDay = focusedDay;
                 });
               },
 
-              // 持ち物が登録されている日を取得
+              // 予定・持ち物がある日に印を表示
               eventLoader: (day) {
-                return dateItems[_dateKey(day)] ?? [];
+                return [
+                  ...(dateItems[_dateKey(day)] ?? []),
+                  ...(dateEvents[_dateKey(day)] ?? []),
+                ];
               },
-
-              calendarStyle: const CalendarStyle(
-
-                todayDecoration: BoxDecoration(
-                  color: Color(0xFFB6C9B9),
-                  shape: BoxShape.circle,
-                ),
-
-                selectedDecoration: BoxDecoration(
-                  color: Color(0xFF66846C),
-                  shape: BoxShape.circle,
-                ),
-
-                markerDecoration: BoxDecoration(
-                  color: Color(0xFF66846C),
-                  shape: BoxShape.circle,
-                ),
-
-                markersMaxCount: 3,
-              ),
             ),
 
             const SizedBox(height: 12),
 
-            // 入力欄
-            TextField(
-              controller: controller,
+            // 予定追加ボタン
+            SizedBox(
+              width: double.infinity,
 
-              decoration: const InputDecoration(
-                hintText: '必要なものを入力してください',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(
-                  Icons.edit,
-                  color: Color(0xFF66846C),
+              child: OutlinedButton.icon(
+                onPressed: addEvent,
+
+                icon: const Icon(Icons.add),
+
+                label: const Text('この日に予定を追加'),
+
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF66846C),
+                  side: const BorderSide(color: Color(0xFF66846C)),
                 ),
               ),
             ),
 
             const SizedBox(height: 8),
 
-            // 追加ボタン
+            // 持ち物入力欄
+            TextField(
+              controller: controller,
+
+              keyboardType: TextInputType.text,
+
+              decoration: const InputDecoration(
+                hintText: '必要なものを入力してください',
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.edit, color: Color(0xFF66846C)),
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            // 持ち物追加ボタン
             Row(
               children: [
-
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: addCommonItem,
@@ -311,24 +314,31 @@ class _ItemListPageState extends State<ItemListPage> {
 
             const SizedBox(height: 12),
 
-            // 持ち物一覧
+            // 各一覧
             Expanded(
               child: ListView(
                 children: [
+                  // この日の予定
+                  const Text(
+                    'この日の予定',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+
+                  EventList(
+                    events: selectedEvents,
+                    onEdit: editEvent,
+                    onDelete: deleteEvent,
+                  ),
+
+                  const SizedBox(height: 20),
 
                   // 共通の持ち物
                   const Text(
                     '共通の持ち物',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
 
-                  buildItemList(
-                    widget.items,
-                    deleteCommonItem,
-                  ),
+                  ItemList(items: widget.items, onDelete: deleteCommonItem),
 
                   const SizedBox(height: 20),
 
@@ -344,10 +354,7 @@ class _ItemListPageState extends State<ItemListPage> {
                     ),
                   ),
 
-                  buildItemList(
-                    selectedItems,
-                    deleteDateItem,
-                  ),
+                  ItemList(items: selectedItems, onDelete: deleteDateItem),
                 ],
               ),
             ),
