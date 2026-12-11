@@ -1,6 +1,5 @@
-
 import 'package:flutter/material.dart';
-import 'package:my_app/notification_service.dart';
+import 'package:my_app/pages/setting_page_Functions/notification_service.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -10,7 +9,6 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-
   // 通知設定
   bool notificationEnabled = true;
 
@@ -21,10 +19,7 @@ class _SettingsPageState extends State<SettingsPage> {
   double alarmVolume = 50;
 
   // 通知する時間（初期値7:30）
-  TimeOfDay selectedTime = const TimeOfDay(
-    hour: 7,
-    minute: 30,
-  );
+  TimeOfDay selectedTime = const TimeOfDay(hour: 7, minute: 30);
 
   // 繰り返し設定
   bool repeatDaily = false;
@@ -34,26 +29,20 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // 通知ON/OFF
   Future<void> changeNotification(bool value) async {
-
     if (value) {
-      final granted =
-          await NotificationService.requestPermission();
+      final granted = await NotificationService.requestPermission();
 
       if (!mounted) return;
 
       if (!granted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('通知が許可されていません'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('通知が許可されていません')));
         return;
       }
 
       setState(() {
         notificationEnabled = true;
       });
-
     } else {
       await NotificationService.cancelNotifications();
 
@@ -68,7 +57,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // 時刻選択
   Future<void> selectNotificationTime() async {
-
     final pickedTime = await showTimePicker(
       context: context,
       initialTime: selectedTime,
@@ -83,7 +71,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   // 通知予約
   Future<void> setNotification() async {
-
     if (!notificationEnabled) return;
 
     try {
@@ -107,21 +94,16 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ),
       );
-
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('通知の予約に失敗しました: $e'),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('通知の予約に失敗しました: $e')));
     }
   }
 
   // 通知予約キャンセル
   Future<void> cancelNotification() async {
-
     await NotificationService.cancelScheduledNotification();
 
     if (!mounted) return;
@@ -130,11 +112,8 @@ class _SettingsPageState extends State<SettingsPage> {
       isScheduled = false;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('通知予約をキャンセルしました'),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('通知予約をキャンセルしました')));
   }
 
   @override
@@ -144,19 +123,11 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-
-            const Icon(
-              Icons.settings,
-              size: 60,
-              color: Color(0xFF66846C),
-            ),
+            const Icon(Icons.settings, size: 60, color: Color(0xFF66846C)),
 
             const SizedBox(height: 16),
 
-            const Text(
-              '設定画面',
-              style: TextStyle(fontSize: 24),
-            ),
+            const Text('設定画面', style: TextStyle(fontSize: 24)),
 
             const SizedBox(height: 30),
 
@@ -166,17 +137,14 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: const Text('通知のON/OFF'),
               secondary: const Icon(Icons.notifications),
               value: notificationEnabled,
-              activeColor: const Color(0xFF66846C),
+              activeThumbColor: const Color(0xFF66846C),
               onChanged: changeNotification,
             ),
 
             const Divider(),
 
             // 通知時間設定
-            const Text(
-              '通知時間設定',
-              style: TextStyle(fontSize: 20),
-            ),
+            const Text('通知時間設定', style: TextStyle(fontSize: 20)),
 
             const SizedBox(height: 10),
 
@@ -194,9 +162,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
             // 時刻選択ボタン
             ElevatedButton.icon(
-              onPressed: notificationEnabled
-                  ? selectNotificationTime
-                  : null,
+              onPressed: notificationEnabled ? selectNotificationTime : null,
               icon: const Icon(Icons.access_time),
               label: const Text('時間を設定する'),
               style: ElevatedButton.styleFrom(
@@ -208,10 +174,7 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 25),
 
             // 繰り返し設定
-            const Text(
-              '繰り返し設定',
-              style: TextStyle(fontSize: 20),
-            ),
+            const Text('繰り返し設定', style: TextStyle(fontSize: 20)),
 
             const SizedBox(height: 10),
 
@@ -242,9 +205,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
             // 通知予約ボタン
             ElevatedButton.icon(
-              onPressed: notificationEnabled
-                  ? setNotification
-                  : null,
+              onPressed: notificationEnabled ? setNotification : null,
               icon: const Icon(Icons.notifications_active),
               label: const Text('通知を予約する'),
               style: ElevatedButton.styleFrom(
@@ -257,9 +218,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
             // 予約キャンセル
             OutlinedButton.icon(
-              onPressed: isScheduled
-                  ? cancelNotification
-                  : null,
+              onPressed: isScheduled ? cancelNotification : null,
               icon: const Icon(Icons.cancel),
               label: const Text('予約をキャンセル'),
             ),
@@ -285,7 +244,7 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: const Text('アラーム音量調整のON/OFF'),
               secondary: const Icon(Icons.volume_up),
               value: volumeEnabled,
-              activeColor: const Color(0xFF66846C),
+              activeThumbColor: const Color(0xFF66846C),
               onChanged: (value) {
                 setState(() {
                   volumeEnabled = value;
@@ -300,18 +259,13 @@ class _SettingsPageState extends State<SettingsPage> {
               opacity: volumeEnabled ? 1.0 : 0.4,
               child: Column(
                 children: [
-
-                  const Text(
-                    'アラーム音量',
-                    style: TextStyle(fontSize: 20),
-                  ),
+                  const Text('アラーム音量', style: TextStyle(fontSize: 20)),
 
                   const SizedBox(height: 10),
 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-
                       const Icon(Icons.volume_down),
 
                       Text(
@@ -320,7 +274,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
 
                       const Icon(Icons.volume_up),
-
                     ],
                   ),
 
@@ -341,7 +294,6 @@ class _SettingsPageState extends State<SettingsPage> {
                           : null,
                     ),
                   ),
-
                 ],
               ),
             ),

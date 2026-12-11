@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:my_app/notification_service.dart';
+import 'package:my_app/pages/setting_page_Functions/notification_service.dart';
+
 import 'home_screen.dart';
 
 void main() async {
@@ -9,7 +10,6 @@ void main() async {
   await initializeDateFormatting('ja_JP');
 
   await NotificationService.initialize();
-
 
   runApp(const MyApp());
 }
