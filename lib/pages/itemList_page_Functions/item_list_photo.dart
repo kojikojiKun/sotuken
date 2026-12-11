@@ -1,4 +1,3 @@
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -62,9 +61,8 @@ class ItemList extends StatelessWidget {
       onChanged();
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('写真の追加に失敗しました: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('写真の追加に失敗しました: $e')));
       }
     }
   }
@@ -90,11 +88,7 @@ class ItemList extends StatelessWidget {
     showDialog(
       context: context,
       builder: (context) {
-        return Dialog(
-          child: InteractiveViewer(
-            child: Image.file(File(path)),
-          ),
-        );
+        return Dialog(child: InteractiveViewer(child: Image.file(File(path))));
       },
     );
   }
@@ -125,10 +119,7 @@ class ItemList extends StatelessWidget {
               ),
               if ((items[index]['imagePath'] ?? '').toString().isNotEmpty)
                 ListTile(
-                  leading: const Icon(
-                    Icons.delete_outline,
-                    color: Colors.red,
-                  ),
+                  leading: const Icon(Icons.delete_outline, color: Colors.red),
                   title: const Text('写真を削除'),
                   onTap: () {
                     Navigator.pop(context);
@@ -147,27 +138,20 @@ class ItemList extends StatelessWidget {
     if (items.isEmpty) {
       return const Padding(
         padding: EdgeInsets.all(12),
-        child: Text(
-          'まだ登録されていません',
-          style: TextStyle(color: Colors.grey),
-        ),
+        child: Text('まだ登録されていません', style: TextStyle(color: Colors.grey)),
       );
     }
 
     return Column(
       children: List.generate(items.length, (index) {
-        final imagePath =
-            items[index]['imagePath']?.toString() ?? '';
+        final imagePath = items[index]['imagePath']?.toString() ?? '';
 
-        final hasPhoto = imagePath.isNotEmpty &&
-            File(imagePath).existsSync();
+        final hasPhoto = imagePath.isNotEmpty && File(imagePath).existsSync();
 
         return Card(
           child: ListTile(
             leading: GestureDetector(
-              onTap: hasPhoto
-                  ? () => showPhoto(context, imagePath)
-                  : null,
+              onTap: hasPhoto ? () => showPhoto(context, imagePath) : null,
               child: Container(
                 width: 55,
                 height: 55,
@@ -178,10 +162,7 @@ class ItemList extends StatelessWidget {
                 child: hasPhoto
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(8),
-                        child: Image.file(
-                          File(imagePath),
-                          fit: BoxFit.cover,
-                        ),
+                        child: Image.file(File(imagePath), fit: BoxFit.cover),
                       )
                     : const Icon(
                         Icons.shopping_bag_outlined,
@@ -190,16 +171,11 @@ class ItemList extends StatelessWidget {
               ),
             ),
 
-            title: Text(
-              items[index]['name'].toString(),
-            ),
+            title: Text(items[index]['name'].toString()),
 
             subtitle: Text(
               hasPhoto ? '写真を添付済み' : '写真なし',
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-              ),
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
 
             trailing: Row(
@@ -213,10 +189,7 @@ class ItemList extends StatelessWidget {
                   onPressed: () => showPhotoMenu(context, index),
                 ),
                 IconButton(
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    color: Colors.grey,
-                  ),
+                  icon: const Icon(Icons.delete_outline, color: Colors.grey),
                   onPressed: () => onDelete(index),
                 ),
               ],

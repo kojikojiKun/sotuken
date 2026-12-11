@@ -7,6 +7,9 @@ class ItemListController {
   // 日付ごとの持ち物
   Map<DateTime, List<Map<String, dynamic>>> dateItems = {};
 
+  bool get isLoading => _isLoading;
+  bool _isLoading = true;
+
   // 保存データを読み込む
   Future<void> loadItems() async {
     final data = await ItemStorage.load();
@@ -16,6 +19,8 @@ class ItemListController {
       ..addAll(data.commonItems);
 
     dateItems = data.dateItems;
+
+    _isLoading = false;
   }
 
   // 保存する
