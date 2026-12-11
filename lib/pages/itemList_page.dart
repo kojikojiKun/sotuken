@@ -4,6 +4,7 @@ import 'package:my_app/pages/itemList_page_Functions/event_dialog.dart';
 import 'package:my_app/pages/itemList_page_Functions/event_list.dart';
 import 'package:my_app/pages/itemList_page_Functions/item_list.dart';
 import 'package:my_app/item_storage.dart';
+import 'package:my_app/pages/itemList_page_Functions/item_list_controller.dart';
 
 class ItemListPage extends StatefulWidget {
   // ホーム画面と共有する共通の持ち物
@@ -21,6 +22,7 @@ class ItemListPage extends StatefulWidget {
 class _ItemListPageState extends State<ItemListPage> {
   // 入力欄
   final TextEditingController controller = TextEditingController();
+  final ItemListController itemListController = ItemListController();
 
   bool isLoading = true;
 
@@ -51,98 +53,6 @@ class _ItemListPageState extends State<ItemListPage> {
     return dateEvents[_dateKey(_selectedDay)] ?? [];
   }
 
-  // 保存データを読み込む
-  Future<void> loadItems() async {
-    final data = await ItemStorage.load();
-
-    if (!mounted) return;
-
-    setState(() {
-      widget.items
-        ..clear()
-        ..addAll(data.commonItems);
-
-      dateItems = data.dateItems;
-
-      isLoading = false;
-    });
-
-    widget.onChanged();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    loadItems();
-  }
-
-  // 保存する
-  Future<void> saveItems() async {
-    await ItemStorage.save(commonItems: widget.items, dateItems: dateItems);
-  }
-
-  // 共通の持ち物を追加
-  Future<void> addCommonItem() async {
-    String name = controller.text.trim();
-
-    if (name.isEmpty) return;
-
-    setState(() {
-      widget.items.add({'name': name, 'checked': false, 'imagePath': ''});
-    });
-
-    controller.clear();
-    widget.onChanged();
-
-    await saveItems();
-  }
-
-  // 日付ごとの持ち物を追加
-  Future<void> addDateItem() async {
-    String name = controller.text.trim();
-
-    if (name.isEmpty) return;
-
-    setState(() {
-      DateTime key = _dateKey(_selectedDay);
-
-      dateItems.putIfAbsent(key, () => []);
-
-      dateItems[key]!.add({'name': name, 'checked': false, 'imagePath': ''});
-    });
-
-    controller.clear();
-    widget.onChanged();
-    await saveItems();
-  }
-
-  Future<void> deleteDateItem(int index) async {
-    setState(() {
-      DateTime key = _dateKey(_selectedDay);
-
-      dateItems[key]!.removeAt(index);
-
-      if (dateItems[key]!.isEmpty) {
-        dateItems.remove(key);
-      }
-    });
-
-    widget.onChanged();
-
-    await saveItems();
-  }
-
-  // 共通の持ち物を削除
-  Future<void> deleteCommonItem(int index) async {
-    setState(() {
-      widget.items.removeAt(index);
-    });
-
-    widget.onChanged();
-
-    await saveItems();
-  }
-
   // 予定を追加
   Future<void> addEvent() async {
     final event = await EventDialog.show(context: context);
@@ -161,7 +71,7 @@ class _ItemListPageState extends State<ItemListPage> {
         return a['time'].compareTo(b['time']);
       });
     });
-    await saveItems();
+    await itemListController.saveItems();
     widget.onChanged();
   }
 
@@ -180,7 +90,7 @@ class _ItemListPageState extends State<ItemListPage> {
         return a['time'].compareTo(b['time']);
       });
     });
-    await saveItems();
+    await itemListController.saveItems();
     widget.onChanged();
   }
 
@@ -195,7 +105,7 @@ class _ItemListPageState extends State<ItemListPage> {
         dateEvents.remove(key);
       }
     });
-    await saveItems();
+    await itemListController.saveItems();
     widget.onChanged();
   }
 
@@ -284,7 +194,8 @@ class _ItemListPageState extends State<ItemListPage> {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: addCommonItem,
+                    onPressed: () =>
+                        itemListController.addCommonItem(controller.text),
                     icon: const Icon(Icons.add),
                     label: const Text('共通に追加'),
                     style: ElevatedButton.styleFrom(
@@ -298,7 +209,10 @@ class _ItemListPageState extends State<ItemListPage> {
 
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: addDateItem,
+                    onPressed: () => itemListController.addDateItem(
+                      _selectedDay,
+                      controller.text,
+                    ),
                     icon: const Icon(Icons.calendar_today),
                     label: const Text('この日に追加'),
                     style: ElevatedButton.styleFrom(
@@ -338,11 +252,11 @@ class _ItemListPageState extends State<ItemListPage> {
 
                   ItemList(
                     items: widget.items,
-                    onDelete: deleteCommonItem,
+                    onDelete: itemListController.deleteCommonItem,
                     onChanged: () async {
                       setState(() {});
                       widget.onChanged();
-                      await saveItems();
+                      await itemListController.saveItems();
                     },
                   ),
 
@@ -361,11 +275,12 @@ class _ItemListPageState extends State<ItemListPage> {
 
                   ItemList(
                     items: selectedItems,
-                    onDelete: deleteDateItem,
+                    onDelete: (index) =>
+                        itemListController.deleteDateItem(_selectedDay, index),
                     onChanged: () async {
                       setState(() {});
                       widget.onChanged();
-                      await saveItems();
+                      await itemListController.saveItems();
                     },
                   ),
                 ],
