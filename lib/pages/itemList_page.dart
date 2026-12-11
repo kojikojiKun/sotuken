@@ -47,15 +47,15 @@ class _ItemListPageState extends State<ItemListPage> {
     return dateEvents[_dateKey(_selectedDay)] ?? [];
   }
 
+  // データをロードしてUIを更新
   @override
   void initState() {
     super.initState();
-    // データをロード.
-    loadItems();
+    loadItemsUpdateUI();
   }
 
   // データをロード
-  Future<void> loadItems() async {
+  Future<void> loadItemsUpdateUI() async {
     await itemListController.loadItems();
 
     if (!mounted) return;
@@ -70,7 +70,7 @@ class _ItemListPageState extends State<ItemListPage> {
   }
 
   // 共通の持ち物を削除.
-  Future<void> deleteCommonItem(int index) async {
+  Future<void> deleteCommonItemUpdateUI(int index) async {
     await itemListController.deleteCommonItem(index);
 
     if (!mounted) return;
@@ -85,7 +85,7 @@ class _ItemListPageState extends State<ItemListPage> {
   }
 
   // 日付ごとの持ち物を削除
-  Future<void> deleteDateItem(int index) async {
+  Future<void> deleteDateItemUpdateUI(int index) async {
     await itemListController.deleteDateItem(_selectedDay, index);
 
     if (!mounted) return;
@@ -238,6 +238,15 @@ class _ItemListPageState extends State<ItemListPage> {
                     onPressed: () async {
                       await itemListController.addCommonItem(controller.text);
                       if (!mounted) return;
+
+                      setState(() {
+                        widget.items
+                          ..clear()
+                          ..addAll(itemListController.commonItems);
+                      });
+
+                      controller.clear();
+                      widget.onChanged();
                     },
                     icon: const Icon(Icons.add),
                     label: const Text('共通に追加'),
@@ -303,9 +312,13 @@ class _ItemListPageState extends State<ItemListPage> {
 
                   ItemList(
                     items: widget.items,
-                    onDelete: deleteCommonItem,
+                    onDelete: deleteCommonItemUpdateUI,
                     onChanged: () async {
                       setState(() {});
+                      widget.items
+                        ..clear()
+                        ..addAll(itemListController.commonItems);
+
                       widget.onChanged();
                       await itemListController.saveItems();
                     },
@@ -326,7 +339,7 @@ class _ItemListPageState extends State<ItemListPage> {
 
                   ItemList(
                     items: selectedItems,
-                    onDelete: deleteDateItem,
+                    onDelete: deleteDateItemUpdateUI,
                     onChanged: () async {
                       setState(() {});
                       widget.onChanged();
